@@ -1,0 +1,61 @@
+-- ESP and Wallhack Script for Roblox
+
+-- Function to highlight players
+local function highlightPlayer(player)
+    local character = player.Character
+    if character and character:FindFirstChild("HumanoidRootPart") then
+        local highlight = Instance.new("Highlight")
+        highlight.Adornee = character
+        highlight.FillColor = Color3.new(1, 0, 0) -- Red color
+        highlight.FillTransparency = 0.5
+        highlight.OutlineColor = Color3.new(1, 1, 1) -- White outline
+        highlight.OutlineTransparency = 0
+        highlight.Parent = game:GetService("Lighting")
+    end
+end
+
+-- Function to remove highlight from players
+local function unhighlightPlayer(player)
+    local character = player.Character
+    if character then
+        for _, highlight in ipairs(game:GetService("Lighting"):GetChildren()) do
+            if highlight:IsA("Highlight") and highlight.Adornee == character then
+                highlight:Destroy()
+            end
+        end
+    end
+end
+
+-- Function to update highlights based on player visibility
+local function updateHighlights()
+    for _, player in ipairs(game.Players:GetPlayers()) do
+        if player ~= game.Players.LocalPlayer then
+            local character = player.Character
+            if character and character:FindFirstChild("HumanoidRootPart") then
+                local rootPart = character.HumanoidRootPart
+                local ray = Ray.new(game.Players.LocalPlayer.Character.HumanoidRootPart.Position, (rootPart.Position - game.Players.LocalPlayer.Character.HumanoidRootPart.Position).unit * 1000)
+                local hit, position = workspace:FindPartOnRay(ray, game.Players.LocalPlayer.Character)
+
+                if hit and hit.Parent == character then
+                    unhighlightPlayer(player)
+                else
+                    highlightPlayer(player)
+                end
+            end
+        end
+    end
+end
+
+-- Connect the updateHighlights function to the Heartbeat event
+game:GetService("RunService").Heartbeat:Connect(updateHighlights)
+
+-- Connect to PlayerAdded and PlayerRemoving events to handle new and leaving players
+game.Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function(character)
+        highlightPlayer(player)
+    end)
+end)
+
+game.Players.PlayerRemoving:Connect(function(player)
+    unhighlightPlayer(player)
+end)
